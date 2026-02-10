@@ -22,7 +22,7 @@ public class CommentDao {
             throws SQLException {
 
         String sql = """
-            INSERT INTO comments (user_id, post_id, content)
+            INSERT INTO comments (user_id, post_id, comment_text)
             VALUES (?, ?, ?)
             """;
 
@@ -127,6 +127,42 @@ public class CommentDao {
                     commentId, userId, e
             );
             throw e;
+        }
+    }
+
+    public int getCommentCount(int postId) throws SQLException {
+
+        String sql = "SELECT COUNT(*) FROM comments WHERE post_id = ?";
+
+        try (var conn = DBConnectionUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, postId);
+            ResultSet rs = ps.executeQuery();
+
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    public void replyToComment(int userId,
+                               int postId,
+                               int parentCommentId,
+                               String content) throws SQLException {
+
+        String sql = """
+        INSERT INTO comments (user_id, post_id, comment_text, parent_comment_id)
+        VALUES (?, ?, ?, ?)
+    """;
+
+        try (var conn = DBConnectionUtil.getConnection();
+             var ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.setInt(2, postId);
+            ps.setString(3, content);
+            ps.setInt(4, parentCommentId);
+
+            ps.executeUpdate();
         }
     }
 }

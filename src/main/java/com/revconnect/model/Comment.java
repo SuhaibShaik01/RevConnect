@@ -9,6 +9,15 @@ public class Comment {
     private int userId;
     private String commentText;
     private LocalDateTime commentedAt;
+    private Integer parentCommentId;
+
+    public Integer getParentCommentId() {
+        return parentCommentId;
+    }
+
+    public void setParentCommentId(Integer parentCommentId) {
+        this.parentCommentId = parentCommentId;
+    }
 
     public Comment() {}
 

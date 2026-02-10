@@ -36,6 +36,8 @@ public class DBConnectionUtil {
 
     // 🔴 THIS METHOD MUST EXIST
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url, username, password);
+        Connection conn = DriverManager.getConnection(url, username, password);
+        conn.setAutoCommit(true);   // 🔥 THIS IS THE FIX
+        return conn;
     }
 }

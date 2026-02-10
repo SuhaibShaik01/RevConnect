@@ -16,7 +16,7 @@ public class ConnectionService {
     private final NotificationService notificationService;
     private final BlockService blockService;
 
-    // ✅ Constructor injection (IMPORTANT)
+    // ✅ constructor injection
     public ConnectionService(
             ConnectionDao connectionDao,
             NotificationService notificationService,
@@ -27,81 +27,100 @@ public class ConnectionService {
         this.blockService = blockService;
     }
 
-    public void sendConnectionRequest(int senderId, int receiverId)
-            throws Exception {
+    // ================= SEND CONNECTION REQUEST =================
+    public void sendConnectionRequest(int senderId, int receiverId) throws Exception {
 
-        logger.info("Send connection request attempt: senderId={}, receiverId={}",
+        logger.info("Send connection request: senderId={}, receiverId={}",
                 senderId, receiverId);
 
-        if (senderId <= 0 || receiverId <= 0) {
+        // 1️⃣ validation
+        if (senderId <= 0 || receiverId <= 0)
             throw new Exception("Invalid user");
-        }
 
-        if (senderId == receiverId) {
+        if (senderId == receiverId)
             throw new Exception("You cannot connect with yourself");
-        }
 
+        // 2️⃣ block check
         if (blockService.isBlocked(senderId, receiverId)
                 || blockService.isBlocked(receiverId, senderId)) {
             throw new Exception("You cannot send a connection request to this user");
         }
 
+        // 3️⃣ 🚨 MOST IMPORTANT FIX
+        // check if ANY connection already exists (PENDING / ACCEPTED / REJECTED)
+        if (connectionDao.connectionExists(senderId, receiverId)) {
+            throw new Exception("Connection request already exists or users already connected");
+        }
+
+        // 4️⃣ create request
         connectionDao.sendConnectionRequest(senderId, receiverId);
 
-        notificationService.notifyUser(
+        // 5️⃣ notify receiver (SAFE – only once)
+        notificationService.notifyUserSafe(
                 receiverId,
-                "CONNECTION",
+                "CONNECTION_REQUEST",
                 "You received a connection request"
         );
+
+        logger.info("Connection request sent successfully");
     }
 
+    // ================= VIEW PENDING REQUESTS =================
     public List<Connection> getPendingRequests(int userId) throws Exception {
 
-        if (userId <= 0) {
+        if (userId <= 0)
             throw new Exception("Invalid user");
-        }
 
         return connectionDao.getPendingRequests(userId);
     }
 
+    // ================= ACCEPT REQUEST =================
     public void acceptRequest(int connectionId) throws Exception {
 
-        if (connectionId <= 0) {
+        if (connectionId <= 0)
             throw new Exception("Invalid request");
-        }
 
         connectionDao.updateRequestStatus(connectionId, "ACCEPTED");
 
         int senderId = connectionDao.getSenderIdByConnectionId(connectionId);
 
-        notificationService.notifyUser(
+        // 🔔 notify sender safely
+        notificationService.notifyUserSafe(
                 senderId,
-                "CONNECTION",
+                "CONNECTION_ACCEPTED",
                 "Your connection request was accepted"
         );
     }
 
+    // ================= REJECT REQUEST =================
     public void rejectRequest(int connectionId) throws Exception {
 
-        if (connectionId <= 0) {
+        if (connectionId <= 0)
             throw new Exception("Invalid request");
-        }
 
         connectionDao.updateRequestStatus(connectionId, "REJECTED");
     }
 
+    // ================= VIEW CONNECTIONS =================
     public List<Connection> getConnections(int userId) throws Exception {
 
-        if (userId <= 0) {
+        if (userId <= 0)
             throw new Exception("Invalid user");
-        }
 
         return connectionDao.getConnections(userId);
     }
 
-    public void removeConnectionIfExists(int userId1, int userId2)
-            throws Exception {
+    // ================= REMOVE CONNECTION =================
+    public void removeConnection(int userId, int otherUserId) throws Exception {
 
-        connectionDao.removeConnection(userId1, userId2);
+        if (userId <= 0 || otherUserId <= 0)
+            throw new Exception("Invalid user");
+
+        connectionDao.removeConnection(userId, otherUserId);
+
+        logger.info("Connection removed between {} and {}", userId, otherUserId);
+    }
+
+    public void removeConnectionIfExists(int i, int i1) {
     }
 }

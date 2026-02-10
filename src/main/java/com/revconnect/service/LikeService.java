@@ -40,8 +40,6 @@ public class LikeService {
 
     public void likePost(int userId, int postId) throws Exception {
 
-        logger.info("Like attempt: userId={}, postId={}", userId, postId);
-
         if (userId <= 0 || postId <= 0) {
             throw new Exception("Invalid input");
         }
@@ -51,19 +49,21 @@ public class LikeService {
             throw new Exception("Post not found");
         }
 
-        if (blockService.isBlocked(userId, postOwnerId)
-                || blockService.isBlocked(postOwnerId, userId)) {
-            throw new Exception("You cannot like this post");
-        }
-
         if (likeDao.isPostLikedByUser(postId, userId)) {
             throw new Exception("You have already liked this post");
         }
 
+        // 1. Like the post
         likeDao.likePost(userId, postId);
 
-        // (optional notification – kept as-is)
-        // notificationService.notifyUser(...)
+        // 2. 🔔 SEND NOTIFICATION (FIX)
+        if (userId != postOwnerId) {
+            notificationService.notifyUser(
+                    postOwnerId,
+                    "LIKE",
+                    "Your post was liked"
+            );
+        }
     }
 
     public void unlikePost(int userId, int postId) throws Exception {

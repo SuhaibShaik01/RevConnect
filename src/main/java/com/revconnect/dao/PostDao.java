@@ -21,8 +21,8 @@ public class PostDao {
     public void createPost(Post post) throws SQLException {
 
         String sql = """
-                INSERT INTO posts (user_id, content, hashtags, is_pinned)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO posts (user_id, content, hashtags, is_pinned, post_type)
+                VALUES (?, ?, ?, ?, ?)
                 """;
 
         logger.info("Creating post: userId={}, pinned={}",
@@ -35,6 +35,7 @@ public class PostDao {
             ps.setString(2, post.getContent());
             ps.setString(3, post.getHashtags());
             ps.setString(4, post.isPinned() ? "Y" : "N");
+            ps.setString(5, post.getPostType());
 
             ps.executeUpdate();
 
@@ -188,5 +189,82 @@ public class PostDao {
         }
 
         return -1;
+    }
+
+    public void sharePost(int userId, int originalPostId, int originalUserId)
+            throws SQLException {
+
+        String sql = """
+        INSERT INTO posts
+        (user_id, content, hashtags, is_pinned, original_post_id, original_user_id)
+        SELECT ?, content, hashtags, 'N', ?, ?
+        FROM posts
+        WHERE post_id = ?
+    """;
+
+        try (var conn = DBConnectionUtil.getConnection();
+             var ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.setInt(2, originalPostId);
+            ps.setInt(3, originalUserId);
+            ps.setInt(4, originalPostId);
+
+            ps.executeUpdate();
+        }
+    }
+
+    public int getCommentCount(int postId) throws SQLException {
+
+        String sql = "SELECT COUNT(*) FROM comments WHERE post_id = ?";
+
+        try (var conn = DBConnectionUtil.getConnection();
+             var ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, postId);
+            ResultSet rs = ps.executeQuery();
+
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    public int getShareCount(int postId) throws SQLException {
+
+        String sql = "SELECT COUNT(*) FROM posts WHERE original_post_id = ?";
+
+        try (var conn = DBConnectionUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, postId);
+            ResultSet rs = ps.executeQuery();
+
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    public void unpinAllPosts(int userId) throws SQLException {
+        String sql = "UPDATE posts SET is_pinned = 'N' WHERE user_id = ?";
+        try (var conn = DBConnectionUtil.getConnection();
+             var ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void pinPost(int postId, int userId) throws SQLException {
+        String sql = """
+        UPDATE posts
+        SET is_pinned = 'Y'
+        WHERE post_id = ? AND user_id = ?
+    """;
+
+        try (var conn = DBConnectionUtil.getConnection();
+             var ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, postId);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
     }
 }

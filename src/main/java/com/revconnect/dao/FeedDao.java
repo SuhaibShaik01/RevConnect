@@ -18,37 +18,21 @@ public class FeedDao {
     public List<Post> getFeedPosts(int viewerUserId) throws SQLException {
 
         String sql = """
-            SELECT p.*
-            FROM posts p
-            JOIN users u ON p.user_id = u.user_id
-            WHERE
-                NOT EXISTS (
-                    SELECT 1
-                    FROM blocked_users b
-                    WHERE
-                        (b.blocker_id = ? AND b.blocked_id = u.user_id)
-                        OR
-                        (b.blocker_id = u.user_id AND b.blocked_id = ?)
-                )
-                AND (
-                    u.user_id = ?
-                    OR u.is_private = 'N'
-                    OR (
-                        u.is_private = 'Y'
-                        AND EXISTS (
-                            SELECT 1
-                            FROM connections c
-                            WHERE c.status = 'ACCEPTED'
-                            AND (
-                                (c.sender_id = ? AND c.receiver_id = u.user_id)
-                                OR
-                                (c.receiver_id = ? AND c.sender_id = u.user_id)
-                            )
-                        )
-                    )
-                )
-            ORDER BY p.created_at DESC
-        """;
+        SELECT p.*
+        FROM posts p
+        WHERE
+        (
+            p.user_id IN (
+                SELECT sender_id FROM connections WHERE receiver_id = ?
+                UNION
+                SELECT receiver_id FROM connections WHERE sender_id = ?
+                UNION
+                SELECT following_id FROM follows WHERE follower_id = ?
+            )
+        )
+        OR p.user_id = ?
+        ORDER BY p.created_at DESC
+    """;
 
         logger.info("Fetching feed for viewerUserId={}", viewerUserId);
 
@@ -60,19 +44,12 @@ public class FeedDao {
             ps.setInt(1, viewerUserId);
             ps.setInt(2, viewerUserId);
             ps.setInt(3, viewerUserId);
-            ps.setInt(4, viewerUserId);
-            ps.setInt(5, viewerUserId);
+            ps.setInt(4, viewerUserId); // ✅ ONLY 4
 
             ResultSet rs = ps.executeQuery();
+
             while (rs.next()) {
                 posts.add(mapPost(rs));
-            }
-
-            if (posts.isEmpty()) {
-                logger.warn("Feed is empty for viewerUserId={}", viewerUserId);
-            } else {
-                logger.info("Feed fetched successfully: viewerUserId={}, postCount={}",
-                        viewerUserId, posts.size());
             }
 
         } catch (SQLException e) {
@@ -180,6 +157,13 @@ public class FeedDao {
         post.setContent(rs.getString("content"));
         post.setHashtags(rs.getString("hashtags"));
         post.setPinned("Y".equals(rs.getString("is_pinned")));
+
+        // ✅ SHARE FIELDS (THIS WAS MISSING)
+        int originalPostId = rs.getInt("original_post_id");
+        if (!rs.wasNull()) {
+            post.setOriginalPostId(originalPostId);
+            post.setOriginalUserId(rs.getInt("original_user_id"));
+        }
 
         Timestamp ts = rs.getTimestamp("created_at");
         if (ts != null) {

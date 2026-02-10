@@ -2,7 +2,7 @@
 <Configuration status="WARN">
     <Appenders>
         <!-- Write logs to a file -->
-        <File name="FileLogger" fileName="logs/revhire.log" append="true">
+        <File name="FileLogger" fileName="logs/revConnect.log" append="true">
             <PatternLayout>
                 <Pattern>%d{yyyy-MM-dd HH:mm:ss} [%t] %-5level %c{1} - %msg%n</Pattern>
             </PatternLayout>

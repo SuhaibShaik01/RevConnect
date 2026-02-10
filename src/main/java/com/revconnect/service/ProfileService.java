@@ -18,7 +18,7 @@ public class ProfileService {
     private final UserDao userDao;
     private final BlockService blockService;
 
-    // ✅ DEFAULT constructor (for application)
+    // ✅ DEFAULT constructor
     public ProfileService() {
         this(
                 new ProfileDao(),
@@ -28,7 +28,6 @@ public class ProfileService {
         );
     }
 
-    // ✅ TEST constructor (for Mockito)
     public ProfileService(
             ProfileDao profileDao,
             ConnectionDao connectionDao,
@@ -41,24 +40,35 @@ public class ProfileService {
         this.blockService = blockService;
     }
 
-    // ================= CREATE / UPDATE PROFILE =================
+    // ================= CREATE OR UPDATE PROFILE =================
     public void createOrUpdateProfile(Profile profile) throws Exception {
 
         if (profile == null) {
-            throw new Exception("Profile data is required");
+            throw new Exception("Profile data required");
         }
 
         if (profile.getUserId() <= 0) {
             throw new Exception("Invalid user");
         }
 
-        Profile existing =
+        Profile existingProfile =
                 profileDao.getProfileByUserId(profile.getUserId());
 
-        if (existing == null) {
+        if (existingProfile == null) {
+            logger.info("Creating profile for userId={}", profile.getUserId());
             profileDao.createProfile(profile);
         } else {
+            logger.info("Updating profile for userId={}", profile.getUserId());
             profileDao.updateProfile(profile);
+        }
+    }
+
+    // ================= SAFE FETCH (NO EXCEPTION) =================
+    public Profile getProfileIfExists(int userId) {
+        try {
+            return profileDao.getProfileByUserId(userId);
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -81,6 +91,7 @@ public class ProfileService {
             return profile;
         }
 
+        // CHECK TARGET USER EXISTS
         User targetUser = userDao.getUserById(targetUserId);
         if (targetUser == null) {
             throw new Exception("User not found");

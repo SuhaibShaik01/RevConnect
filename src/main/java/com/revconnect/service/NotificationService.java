@@ -15,12 +15,12 @@ public class NotificationService {
     private final NotificationDao notificationDao;
     private final BlockService blockService;
 
-    // ✅ DEFAULT constructor (for application)
+    // ✅ DEFAULT constructor
     public NotificationService() {
         this(new NotificationDao(), new BlockService());
     }
 
-    // ✅ TEST constructor (for Mockito)
+    // ✅ TEST constructor
     public NotificationService(
             NotificationDao notificationDao,
             BlockService blockService
@@ -43,8 +43,10 @@ public class NotificationService {
             throw new Exception("Notification message is required");
         }
 
+        // 🔒 Logical duplicate check
         if (notificationDao.existsUnread(userId, type, message)) {
-            return; // duplicate prevention
+            logger.info("Duplicate notification ignored: userId={}, type={}", userId, type);
+            return;
         }
 
         Notification notification = new Notification();
@@ -53,6 +55,20 @@ public class NotificationService {
         notification.setMessage(message);
 
         notificationDao.addNotification(notification);
+    }
+
+    // ================= SAFE NOTIFICATION (🔥 THIS WAS MISSING) =================
+    public void notifyUserSafe(int userId, String type, String message) {
+
+        try {
+            notifyUser(userId, type, message);
+        } catch (Exception e) {
+            // 🚨 DB UNIQUE constraint protection
+            logger.warn(
+                    "Notification skipped due to duplicate or constraint: userId={}, type={}",
+                    userId, type
+            );
+        }
     }
 
     // ================= GET NOTIFICATIONS =================

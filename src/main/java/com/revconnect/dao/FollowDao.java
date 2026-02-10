@@ -17,10 +17,12 @@ public class FollowDao {
     private static final Logger logger =
             LogManager.getLogger(FollowDao.class);
 
+    // ================= CHECK FOLLOW STATUS =================
     public boolean isFollowing(int followerId, int followingId) throws SQLException {
 
         String sql = """
-                SELECT follow_id FROM follows
+                SELECT follow_id
+                FROM follows
                 WHERE follower_id = ? AND following_id = ?
                 """;
 
@@ -34,20 +36,15 @@ public class FollowDao {
             ps.setInt(2, followingId);
 
             ResultSet rs = ps.executeQuery();
-            boolean following = rs.next();
-
-            logger.info("Follow status checked: followerId={}, followingId={}, isFollowing={}",
-                    followerId, followingId, following);
-
-            return following;
+            return rs.next();
 
         } catch (SQLException e) {
-            logger.error("Error checking follow status: followerId={}, followingId={}",
-                    followerId, followingId, e);
+            logger.error("Error checking follow status", e);
             throw e;
         }
     }
 
+    // ================= FOLLOW USER =================
     public void follow(int followerId, int followingId) throws SQLException {
 
         String sql = """
@@ -55,7 +52,7 @@ public class FollowDao {
                 VALUES (?, ?)
                 """;
 
-        logger.info("Attempting to follow: followerId={}, followingId={}",
+        logger.info("Attempting follow: followerId={}, followingId={}",
                 followerId, followingId);
 
         try (var conn = DBConnectionUtil.getConnection();
@@ -63,19 +60,15 @@ public class FollowDao {
 
             ps.setInt(1, followerId);
             ps.setInt(2, followingId);
-
             ps.executeUpdate();
 
-            logger.info("Follow successful: followerId={}, followingId={}",
-                    followerId, followingId);
-
         } catch (SQLException e) {
-            logger.error("Error following user: followerId={}, followingId={}",
-                    followerId, followingId, e);
+            logger.error("Error following user", e);
             throw e;
         }
     }
 
+    // ================= UNFOLLOW USER =================
     public void unfollow(int followerId, int followingId) throws SQLException {
 
         String sql = """
@@ -83,7 +76,7 @@ public class FollowDao {
                 WHERE follower_id = ? AND following_id = ?
                 """;
 
-        logger.info("Attempting to unfollow: followerId={}, followingId={}",
+        logger.info("Attempting unfollow: followerId={}, followingId={}",
                 followerId, followingId);
 
         try (var conn = DBConnectionUtil.getConnection();
@@ -91,32 +84,22 @@ public class FollowDao {
 
             ps.setInt(1, followerId);
             ps.setInt(2, followingId);
-
-            int rows = ps.executeUpdate();
-
-            if (rows == 0) {
-                logger.warn("Unfollow attempted but no record found: followerId={}, followingId={}",
-                        followerId, followingId);
-            } else {
-                logger.info("Unfollow successful: followerId={}, followingId={}",
-                        followerId, followingId);
-            }
+            ps.executeUpdate();
 
         } catch (SQLException e) {
-            logger.error("Error unfollowing user: followerId={}, followingId={}",
-                    followerId, followingId, e);
+            logger.error("Error unfollowing user", e);
             throw e;
         }
     }
 
+    // ================= GET FOLLOWERS =================
     public List<Follow> getFollowers(int userId) throws SQLException {
 
         String sql = """
-                SELECT * FROM follows
+                SELECT *
+                FROM follows
                 WHERE following_id = ?
                 """;
-
-        logger.info("Fetching followers for userId={}", userId);
 
         List<Follow> followers = new ArrayList<>();
 
@@ -130,29 +113,22 @@ public class FollowDao {
                 followers.add(map(rs));
             }
 
-            if (followers.isEmpty()) {
-                logger.warn("No followers found for userId={}", userId);
-            } else {
-                logger.info("Followers fetched: userId={}, count={}",
-                        userId, followers.size());
-            }
-
         } catch (SQLException e) {
-            logger.error("Error fetching followers for userId={}", userId, e);
+            logger.error("Error fetching followers", e);
             throw e;
         }
 
         return followers;
     }
 
+    // ================= GET FOLLOWING =================
     public List<Follow> getFollowing(int userId) throws SQLException {
 
         String sql = """
-                SELECT * FROM follows
+                SELECT *
+                FROM follows
                 WHERE follower_id = ?
                 """;
-
-        logger.info("Fetching following list for userId={}", userId);
 
         List<Follow> following = new ArrayList<>();
 
@@ -166,21 +142,46 @@ public class FollowDao {
                 following.add(map(rs));
             }
 
-            if (following.isEmpty()) {
-                logger.warn("User is not following anyone: userId={}", userId);
-            } else {
-                logger.info("Following list fetched: userId={}, count={}",
-                        userId, following.size());
-            }
-
         } catch (SQLException e) {
-            logger.error("Error fetching following list for userId={}", userId, e);
+            logger.error("Error fetching following list", e);
             throw e;
         }
 
         return following;
     }
 
+    // ================= REQUIRED FOR NEW POST NOTIFICATION =================
+    public List<Integer> getFollowerIds(int userId) throws SQLException {
+
+        String sql = """
+                SELECT follower_id
+                FROM follows
+                WHERE following_id = ?
+                """;
+
+        List<Integer> followerIds = new ArrayList<>();
+
+        logger.info("Fetching follower IDs for userId={}", userId);
+
+        try (var conn = DBConnectionUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                followerIds.add(rs.getInt("follower_id"));
+            }
+
+        } catch (SQLException e) {
+            logger.error("Error fetching follower IDs", e);
+            throw e;
+        }
+
+        return followerIds;
+    }
+
+    // ================= MAPPER =================
     private Follow map(ResultSet rs) throws SQLException {
 
         Follow f = new Follow();

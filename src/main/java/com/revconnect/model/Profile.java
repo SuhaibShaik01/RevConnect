@@ -12,6 +12,16 @@ public class Profile {
     private String category;
     private String contactInfo;
     private String businessHours;
+    private String businessAddress;
+    private String socialLinks;
+
+    public String getBusinessAddress() { return businessAddress; }
+    public void setBusinessAddress(String businessAddress) { this.businessAddress = businessAddress; }
+
+    public String getSocialLinks() { return socialLinks; }
+    public void setSocialLinks(String socialLinks) { this.socialLinks = socialLinks; }
+
+
 
     public Profile() {}
 

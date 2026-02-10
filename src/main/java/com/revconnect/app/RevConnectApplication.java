@@ -126,7 +126,7 @@ public class RevConnectApplication {
 
         while (true) {
             System.out.println("\n=== User Menu ===");
-            System.out.println("1. View My Profile");
+//            System.out.println("1. View My Profile");
             System.out.println("2. Create / Edit My Profile");
             System.out.println("3. Create Post");
             System.out.println("4. View My Posts");
@@ -156,8 +156,15 @@ public class RevConnectApplication {
             System.out.println("28. View User Profile");
             System.out.println("29. Block User");
             System.out.println("30. Unblock User");
+            System.out.println("31. Remove a Connection");
+            System.out.println("32. Share a Post");
+            if (!user.getRole().equals("PERSONAL")) {
+                System.out.println("33. Create Promotional Post");
+            }
+            System.out.println("34. Reply to a Comment (Business/Creator)");
 
-
+            System.out.println("35. View Post Analytics");
+            System.out.println("36. Pin a post to profile");
             System.out.print("Choose option: ");
 
             String choice = scanner.nextLine();
@@ -193,7 +200,19 @@ public class RevConnectApplication {
                 case "28": viewOtherUserProfile(user); break;
                 case "29": blockUser(user); break;
                 case "30": unblockUser(user); break;
+                case "31": removeConnection(user); break;
+                case "32" : sharePost(user); break;
 
+                case "33":
+                    createPromotionalPost(user);
+                    break;
+
+                case "34": replyToComment(user); break;
+                case "35":
+                viewPostAnalytics(user);
+                break;
+                case "36" : pinPost(user);
+                break;
 
 
                 case "12":
@@ -321,6 +340,12 @@ public class RevConnectApplication {
 
             System.out.println("\n--- My Posts ---");
             for (Post post : posts) {
+
+                // 📌 PINNED INDICATOR (THIS WAS MISSING)
+                if (post.isPinned()) {
+                    System.out.println("📌 PINNED POST");
+                }
+
                 System.out.println("Post ID: " + post.getPostId());
                 System.out.println("Content: " + post.getContent());
                 System.out.println("Hashtags: " + post.getHashtags());
@@ -391,47 +416,101 @@ public class RevConnectApplication {
 
     private static void createOrEditProfile(User user) {
         try {
-            Profile existingProfile = profileService.viewProfile(user.getUserId(), user.getUserId());
+            // ✅ SAFE fetch (NO exception)
+            Profile existingProfile =
+                    profileService.getProfileIfExists(user.getUserId());
+
             Profile profile = new Profile();
             profile.setUserId(user.getUserId());
 
             System.out.print("Name: ");
             String name = scanner.nextLine();
-            profile.setName(name.isBlank() && existingProfile != null ? existingProfile.getName() : name);
+            profile.setName(
+                    name.isBlank() && existingProfile != null
+                            ? existingProfile.getName()
+                            : name
+            );
 
             System.out.print("Bio: ");
             String bio = scanner.nextLine();
-            profile.setBio(bio.isBlank() && existingProfile != null ? existingProfile.getBio() : bio);
+            profile.setBio(
+                    bio.isBlank() && existingProfile != null
+                            ? existingProfile.getBio()
+                            : bio
+            );
 
             System.out.print("Location: ");
             String location = scanner.nextLine();
-            profile.setLocation(location.isBlank() && existingProfile != null ? existingProfile.getLocation() : location);
+            profile.setLocation(
+                    location.isBlank() && existingProfile != null
+                            ? existingProfile.getLocation()
+                            : location
+            );
 
             System.out.print("Website: ");
             String website = scanner.nextLine();
-            profile.setWebsite(website.isBlank() && existingProfile != null ? existingProfile.getWebsite() : website);
+            profile.setWebsite(
+                    website.isBlank() && existingProfile != null
+                            ? existingProfile.getWebsite()
+                            : website
+            );
 
             System.out.print("Profile Picture Path: ");
             String pic = scanner.nextLine();
-            profile.setProfilePic(pic.isBlank() && existingProfile != null ? existingProfile.getProfilePic() : pic);
+            profile.setProfilePic(
+                    pic.isBlank() && existingProfile != null
+                            ? existingProfile.getProfilePic()
+                            : pic
+            );
 
             if (!user.getRole().equals("PERSONAL")) {
+
                 System.out.print("Category/Industry: ");
                 String category = scanner.nextLine();
-                profile.setCategory(category.isBlank() && existingProfile != null ? existingProfile.getCategory() : category);
+                profile.setCategory(
+                        category.isBlank() && existingProfile != null
+                                ? existingProfile.getCategory()
+                                : category
+                );
 
                 System.out.print("Contact Info: ");
                 String contact = scanner.nextLine();
-                profile.setContactInfo(contact.isBlank() && existingProfile != null ? existingProfile.getContactInfo() : contact);
+                profile.setContactInfo(
+                        contact.isBlank() && existingProfile != null
+                                ? existingProfile.getContactInfo()
+                                : contact
+                );
+
+                System.out.print("Business Address: ");
+                String address = scanner.nextLine();
+                profile.setBusinessAddress(
+                        address.isBlank() && existingProfile != null
+                                ? existingProfile.getBusinessAddress()
+                                : address
+                );
+
+                System.out.print("Social / External Links: ");
+                String links = scanner.nextLine();
+                profile.setSocialLinks(
+                        links.isBlank() && existingProfile != null
+                                ? existingProfile.getSocialLinks()
+                                : links
+                );
 
                 if (user.getRole().equals("BUSINESS")) {
                     System.out.print("Business Hours: ");
                     String hours = scanner.nextLine();
-                    profile.setBusinessHours(hours.isBlank() && existingProfile != null ? existingProfile.getBusinessHours() : hours);
+                    profile.setBusinessHours(
+                            hours.isBlank() && existingProfile != null
+                                    ? existingProfile.getBusinessHours()
+                                    : hours
+                    );
                 }
             }
 
+            // ✅ THIS WILL NOW INSERT OR UPDATE CORRECTLY
             profileService.createOrUpdateProfile(profile);
+
             System.out.println("Profile saved successfully.");
 
         } catch (Exception e) {
@@ -607,17 +686,30 @@ public class RevConnectApplication {
             }
 
             System.out.println("\n--- My Feed ---");
-            for (var p : posts) {
-                System.out.println("Post ID: " + p.getPostId());
-                System.out.println("User ID: " + p.getUserId());
-                System.out.println("Content: " + p.getContent());
-                System.out.println("Hashtags: " + p.getHashtags());
-                System.out.println("Created At: " + p.getCreatedAt());
-                System.out.println("-----------------------------");
+
+            for (Post post : posts) {
+
+                System.out.println("Post ID: " + post.getPostId());
+
+                // 🔁 SHARED POST
+                if (post.getOriginalPostId() != null) {
+                    System.out.println("🔁 Shared Post");
+                    System.out.println("Shared by User ID: " + post.getUserId());
+                    System.out.println("Original User ID: " + post.getOriginalUserId());
+                    System.out.println("Original Post ID: " + post.getOriginalPostId());
+                }
+                // 📝 NORMAL POST
+                else {
+                    System.out.println("Content: " + post.getContent());
+                    System.out.println("Hashtags: " + post.getHashtags());
+                }
+
+                System.out.println("Created At: " + post.getCreatedAt());
+                System.out.println("----------------------------");
             }
 
         } catch (Exception e) {
-            System.out.println("Error: " + e.getMessage());
+            System.out.println("Error loading feed: " + e.getMessage());
         }
     }
 
@@ -775,8 +867,112 @@ public class RevConnectApplication {
         }
     }
 
+    private static void removeConnection(User user) {
+        try {
+            System.out.print("Enter User ID to remove connection: ");
+            int otherUserId = Integer.parseInt(scanner.nextLine());
+
+            connectionService.removeConnection(
+                    user.getUserId(),
+                    otherUserId
+            );
+
+            System.out.println("Connection removed successfully (if existed).");
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private static void sharePost(User user) {
+        try {
+            System.out.print("Enter Post ID to share: ");
+            int postId = Integer.parseInt(scanner.nextLine());
+
+            postService.sharePost(user.getUserId(), postId);
+
+            System.out.println("Post shared successfully.");
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
 
 
+    private static void createPromotionalPost(User user) {
+        try {
+            if (user.getRole().equals("PERSONAL")) {
+                System.out.println("Not allowed");
+                return;
+            }
+
+            Post post = new Post();
+            post.setUserId(user.getUserId());
+            post.setPostType("PROMOTIONAL");
+
+            System.out.print("Promotional Content: ");
+            post.setContent(scanner.nextLine());
+
+            System.out.print("Hashtags: ");
+            post.setHashtags(scanner.nextLine());
+
+            postService.createPost(post);
+            System.out.println("Promotional post created.");
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private static void replyToComment(User user) {
+        try {
+            System.out.print("Enter Post ID: ");
+            int postId = Integer.parseInt(scanner.nextLine());
+
+            System.out.print("Enter Comment ID to reply: ");
+            int commentId = Integer.parseInt(scanner.nextLine());
+
+            System.out.print("Enter reply: ");
+            String reply = scanner.nextLine();
+
+            commentService.replyToComment(
+                    user.getUserId(),
+                    postId,
+                    commentId,
+                    reply
+            );
+
+            System.out.println("Reply added successfully.");
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private static void viewPostAnalytics(User user) {
+        try {
+            System.out.print("Enter Post ID: ");
+            int postId = Integer.parseInt(scanner.nextLine());
+
+            postService.viewPostAnalytics(postId);
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private static void pinPost(User user) {
+        try {
+            System.out.print("Enter Post ID to pin: ");
+            int postId = Integer.parseInt(scanner.nextLine());
+
+            postService.pinPost(user.getUserId(), postId);
+            System.out.println("Post pinned successfully.");
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
 
 
 

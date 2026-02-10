@@ -101,25 +101,13 @@ public class LikeDao {
 
         String sql = "SELECT COUNT(*) FROM likes WHERE post_id = ?";
 
-        logger.info("Fetching like count for postId={}", postId);
-
-        try (Connection conn = DBConnectionUtil.getConnection();
+        try (var conn = DBConnectionUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, postId);
             ResultSet rs = ps.executeQuery();
 
-            if (rs.next()) {
-                int count = rs.getInt(1);
-                logger.info("Like count fetched: postId={}, count={}", postId, count);
-                return count;
-            }
-
-        } catch (SQLException e) {
-            logger.error("Error fetching like count for postId={}", postId, e);
-            throw e;
+            return rs.next() ? rs.getInt(1) : 0;
         }
-
-        return 0;
     }
 }

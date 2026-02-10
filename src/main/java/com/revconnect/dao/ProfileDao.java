@@ -15,14 +15,10 @@ public class ProfileDao {
     private static final Logger logger =
             LogManager.getLogger(ProfileDao.class);
 
+    // ================= GET PROFILE =================
     public Profile getProfileByUserId(int userId) throws SQLException {
 
-        String sql = """
-            SELECT * FROM profiles
-            WHERE user_id = ?
-            """;
-
-        logger.info("Fetching profile for userId={}", userId);
+        String sql = "SELECT * FROM profiles WHERE user_id = ?";
 
         try (Connection conn = DBConnectionUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -42,31 +38,23 @@ public class ProfileDao {
                 profile.setCategory(rs.getString("category"));
                 profile.setContactInfo(rs.getString("contact_info"));
                 profile.setBusinessHours(rs.getString("business_hours"));
-
-                logger.info("Profile found for userId={}", userId);
+                profile.setBusinessAddress(rs.getString("business_address"));
+                profile.setSocialLinks(rs.getString("social_links"));
                 return profile;
             }
-
-            logger.warn("Profile not found for userId={}", userId);
-
-        } catch (SQLException e) {
-            logger.error("Error fetching profile for userId={}", userId, e);
-            throw e;
         }
-
         return null;
     }
 
+    // ================= CREATE PROFILE =================
     public void createProfile(Profile profile) throws SQLException {
 
         String sql = """
-                INSERT INTO profiles
-                (user_id, name, bio, location, website, profile_pic,
-                 category, contact_info, business_hours)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """;
-
-        logger.info("Creating profile for userId={}", profile.getUserId());
+        INSERT INTO profiles
+        (profile_id, user_id, name, bio, location, website, profile_pic,
+         category, contact_info, business_hours, business_address, social_links)
+        VALUES (PROFILE_SEQ.NEXTVAL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """;
 
         try (Connection conn = DBConnectionUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -80,29 +68,28 @@ public class ProfileDao {
             ps.setString(7, profile.getCategory());
             ps.setString(8, profile.getContactInfo());
             ps.setString(9, profile.getBusinessHours());
+            ps.setString(10, profile.getBusinessAddress());
+
+            if ("BUSINESS".equalsIgnoreCase(profile.getCategory())) {
+                ps.setString(11, profile.getSocialLinks());
+            } else {
+                ps.setNull(11, java.sql.Types.VARCHAR);
+            }
 
             ps.executeUpdate();
-
-            logger.info("Profile created successfully for userId={}",
-                    profile.getUserId());
-
-        } catch (SQLException e) {
-            logger.error("Error creating profile for userId={}",
-                    profile.getUserId(), e);
-            throw e;
         }
     }
 
+    // ================= UPDATE PROFILE =================
     public void updateProfile(Profile profile) throws SQLException {
 
         String sql = """
-                UPDATE profiles
-                SET name = ?, bio = ?, location = ?, website = ?, profile_pic = ?,
-                    category = ?, contact_info = ?, business_hours = ?
-                WHERE user_id = ?
-                """;
-
-        logger.info("Updating profile for userId={}", profile.getUserId());
+            UPDATE profiles
+            SET name = ?, bio = ?, location = ?, website = ?, profile_pic = ?,
+                category = ?, contact_info = ?, business_hours = ?,
+                business_address = ?, social_links = ?
+            WHERE user_id = ?
+        """;
 
         try (Connection conn = DBConnectionUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -115,22 +102,16 @@ public class ProfileDao {
             ps.setString(6, profile.getCategory());
             ps.setString(7, profile.getContactInfo());
             ps.setString(8, profile.getBusinessHours());
-            ps.setInt(9, profile.getUserId());
+            ps.setString(9, profile.getBusinessAddress());
 
-            int rows = ps.executeUpdate();
-
-            if (rows == 0) {
-                logger.warn("Profile update failed (no rows affected) for userId={}",
-                        profile.getUserId());
+            if ("BUSINESS".equalsIgnoreCase(profile.getCategory())) {
+                ps.setString(10, profile.getSocialLinks());
             } else {
-                logger.info("Profile updated successfully for userId={}",
-                        profile.getUserId());
+                ps.setNull(10, java.sql.Types.VARCHAR);
             }
 
-        } catch (SQLException e) {
-            logger.error("Error updating profile for userId={}",
-                    profile.getUserId(), e);
-            throw e;
+            ps.setInt(11, profile.getUserId());
+            ps.executeUpdate(); // ✅ NO commit()
         }
     }
 }

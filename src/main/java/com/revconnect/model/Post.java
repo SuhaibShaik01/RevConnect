@@ -10,6 +10,18 @@ public class Post {
     private String hashtags;
     private boolean pinned;
     private LocalDateTime createdAt;
+    private Integer originalPostId;   // null if normal post
+    private Integer originalUserId;
+    private String postType;
+
+
+    public String getPostType() {
+        return postType;
+    }
+
+    public void setPostType(String postType) {
+        this.postType = postType;
+    }
 
     public Post() {}
 
@@ -59,5 +71,22 @@ public class Post {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+
+    public Integer getOriginalPostId() {
+        return originalPostId;
+    }
+
+    public void setOriginalPostId(Integer originalPostId) {
+        this.originalPostId = originalPostId;
+    }
+
+    public Integer getOriginalUserId() {
+        return originalUserId;
+    }
+
+    public void setOriginalUserId(Integer originalUserId) {
+        this.originalUserId = originalUserId;
     }
 }

@@ -17,11 +17,11 @@ public class BlockDao {
     public void blockUser(int blockerId, int blockedId) throws SQLException {
 
         String sql = """
-            INSERT INTO blocked_users (blocker_id, blocked_id)
-            VALUES (?, ?)
-            """;
+                INSERT INTO blocked_users (blocker_id, blocked_id)
+                VALUES (?, ?)
+                """;
 
-        logger.info("Attempting to block user: blockerId={}, blockedId={}",
+        logger.info("Blocking user: blockerId={}, blockedId={}",
                 blockerId, blockedId);
 
         try (var conn = DBConnectionUtil.getConnection();
@@ -29,7 +29,6 @@ public class BlockDao {
 
             ps.setInt(1, blockerId);
             ps.setInt(2, blockedId);
-
             ps.executeUpdate();
 
             logger.info("User blocked successfully: blockerId={}, blockedId={}",
@@ -46,11 +45,11 @@ public class BlockDao {
     public int unblockUser(int blockerId, int blockedId) throws SQLException {
 
         String sql = """
-            DELETE FROM blocked_users
-            WHERE blocker_id = ? AND blocked_id = ?
-            """;
+                DELETE FROM blocked_users
+                WHERE blocker_id = ? AND blocked_id = ?
+                """;
 
-        logger.info("Attempting to unblock user: blockerId={}, blockedId={}",
+        logger.info("Unblocking user: blockerId={}, blockedId={}",
                 blockerId, blockedId);
 
         try (var conn = DBConnectionUtil.getConnection();
@@ -61,33 +60,32 @@ public class BlockDao {
 
             int rows = ps.executeUpdate();
 
-            if (rows > 0) {
-                logger.info("User unblocked successfully: blockerId={}, blockedId={}",
+            if (rows == 0) {
+                logger.warn("No block record found to remove: blockerId={}, blockedId={}",
                         blockerId, blockedId);
             } else {
-                logger.warn("Unblock attempted but no record found: blockerId={}, blockedId={}",
+                logger.info("User unblocked successfully: blockerId={}, blockedId={}",
                         blockerId, blockedId);
             }
-
-            return rows;
 
         } catch (SQLException e) {
             logger.error("Error unblocking user: blockerId={}, blockedId={}",
                     blockerId, blockedId, e);
             throw e;
         }
+        return blockerId;
     }
 
-    // Check if blocked
+    // Check if a user is blocked
     public boolean isBlocked(int blockerId, int blockedId) throws SQLException {
 
         String sql = """
-            SELECT 1
-            FROM blocked_users
-            WHERE blocker_id = ? AND blocked_id = ?
-            """;
+                SELECT 1
+                FROM blocked_users
+                WHERE blocker_id = ? AND blocked_id = ?
+                """;
 
-        logger.debug("Checking block status: blockerId={}, blockedId={}",
+        logger.info("Checking block status: blockerId={}, blockedId={}",
                 blockerId, blockedId);
 
         try (var conn = DBConnectionUtil.getConnection();
@@ -99,13 +97,40 @@ public class BlockDao {
             ResultSet rs = ps.executeQuery();
             boolean blocked = rs.next();
 
-            logger.info("Block status checked: blockerId={}, blockedId={}, isBlocked={}",
+            logger.info("Block status result: blockerId={}, blockedId={}, blocked={}",
                     blockerId, blockedId, blocked);
 
             return blocked;
 
         } catch (SQLException e) {
             logger.error("Error checking block status: blockerId={}, blockedId={}",
+                    blockerId, blockedId, e);
+            throw e;
+        }
+    }
+
+    // Remove block if exists (utility method like removeConnectionIfExists)
+    public void removeBlockIfExists(int blockerId, int blockedId) throws SQLException {
+
+        String sql = """
+                DELETE FROM blocked_users
+                WHERE blocker_id = ? AND blocked_id = ?
+                """;
+
+        logger.info("Removing block if exists: blockerId={}, blockedId={}",
+                blockerId, blockedId);
+
+        try (var conn = DBConnectionUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, blockerId);
+            ps.setInt(2, blockedId);
+
+            int rows = ps.executeUpdate();
+            logger.info("removeBlockIfExists affected rows={}", rows);
+
+        } catch (SQLException e) {
+            logger.error("Error removing block if exists: blockerId={}, blockedId={}",
                     blockerId, blockedId, e);
             throw e;
         }

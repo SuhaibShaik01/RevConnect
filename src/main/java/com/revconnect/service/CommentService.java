@@ -32,39 +32,34 @@ public class CommentService {
     }
 
     // ================= ADD COMMENT =================
-    public void addComment(int userId, int postId, String content)
-            throws Exception {
+    public void addComment(int userId, int postId, String text) throws Exception {
 
-        logger.info("Add comment attempt: userId={}, postId={}",
-                userId, postId);
+        if (userId <= 0 || postId <= 0) {
+            throw new Exception("Invalid input");
+        }
 
-        if (content == null || content.isBlank()) {
-            logger.warn("Add comment failed: empty content (userId={}, postId={})",
-                    userId, postId);
+        if (text == null || text.isBlank()) {
             throw new Exception("Comment cannot be empty");
         }
 
+        // 1. SAVE COMMENT
+        commentDao.addComment(userId, postId, text);
+
+        // 2. FIND POST OWNER
         int postOwnerId = postDao.getPostOwner(postId);
 
-        if (postOwnerId == -1) {
-            logger.warn("Add comment failed: post not found (postId={})",
-                    postId);
-            throw new Exception("Post not found");
+        if (postOwnerId <= 0) {
+            return; // safety
         }
 
-        // 🚫 BLOCK CHECK (both directions)
-        if (blockService.isBlocked(userId, postOwnerId)
-                || blockService.isBlocked(postOwnerId, userId)) {
-
-            logger.warn("Add comment blocked: userId={} ↔ postOwnerId={}",
-                    userId, postOwnerId);
-            throw new Exception("You cannot comment on this post");
+        // 3. 🔔 SEND NOTIFICATION (IMPORTANT)
+        if (userId != postOwnerId) {
+            notificationService.notifyUser(
+                    postOwnerId,
+                    "COMMENT",
+                    "Someone commented on your post"
+            );
         }
-
-        commentDao.addComment(userId, postId, content);
-
-        logger.info("Comment added successfully: userId={}, postId={}",
-                userId, postId);
     }
 
     // ================= GET COMMENTS =================
@@ -105,5 +100,22 @@ public class CommentService {
 
         logger.info("Comment deleted successfully: commentId={}, userId={}",
                 commentId, userId);
+    }
+
+    public void replyToComment(int userId,
+                               int postId,
+                               int parentCommentId,
+                               String content) throws Exception {
+
+        if (content == null || content.isBlank())
+            throw new Exception("Reply cannot be empty");
+
+        int postOwnerId = postDao.getPostOwner(postId);
+
+        // ✅ ONLY post owner (business/creator) can reply
+        if (postOwnerId != userId)
+            throw new Exception("You can reply only to comments on your post");
+
+        commentDao.replyToComment(userId, postId, parentCommentId, content);
     }
 }

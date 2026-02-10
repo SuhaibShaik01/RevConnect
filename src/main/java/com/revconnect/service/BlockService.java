@@ -8,9 +8,7 @@ import org.apache.logging.log4j.Logger;
 
 public class BlockService {
 
-    private static final Logger logger =
-            LogManager.getLogger(BlockService.class);
-
+    private static final Logger logger = LogManager.getLogger(BlockService.class);
     private final BlockDao blockDao;
     private final ConnectionDao connectionDao;
     private final UserDao userDao;
@@ -60,7 +58,7 @@ public class BlockService {
         }
 
         // 🔥 Remove existing connection safely
-        connectionDao.removeConnectionIfExists(blockerId, blockedId);
+        connectionDao.removeConnection(blockerId, blockedId);
         logger.info("Existing connection removed if present ({} <-> {})",
                 blockerId, blockedId);
 

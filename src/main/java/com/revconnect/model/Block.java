@@ -7,6 +7,7 @@ public class Block {
     private int blockerId;
     private int blockedId;
     private LocalDateTime blockedAt;
+     // null if normal post
 
     public int getBlockerId() {
         return blockerId;
@@ -31,4 +32,6 @@ public class Block {
     public void setBlockedAt(LocalDateTime blockedAt) {
         this.blockedAt = blockedAt;
     }
+
+
 }
